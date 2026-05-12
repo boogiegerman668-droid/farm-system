@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Smart Farm Login</title>
+
+<style>
+*{
+  margin:0;
+  padding:0;
+  font-family:Arial;
+}
+
+body{
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:url("https://images.unsplash.com/photo-1605000797499-95a51c5269ae?auto=format&fit=crop&w=1600&q=80");
+  background-size:cover;
+  background-position:center;
+}
+
+body::before{
+  content:"";
+  position:absolute;
+  width:100%;
+  height:100%;
+  background:rgba(0,0,0,0.55);
+}
+
+.box{
+  position:relative;
+  width:350px;
+  padding:30px;
+  border-radius:15px;
+  background:rgba(255,255,255,0.12);
+  backdrop-filter:blur(12px);
+  text-align:center;
+  color:white;
+  box-shadow:0 0 25px rgba(0,0,0,0.5);
+}
+
+h2{
+  color:#22c55e;
+  margin-bottom:15px;
+}
+
+input, select{
+  width:100%;
+  padding:12px;
+  margin:8px 0;
+  border:none;
+  border-radius:8px;
+  outline:none;
+}
+
+button{
+  width:100%;
+  padding:12px;
+  margin-top:10px;
+  background:#22c55e;
+  border:none;
+  border-radius:8px;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+button:hover{
+  background:#16a34a;
+}
+
+.link{
+  margin-top:10px;
+  font-size:13px;
+  cursor:pointer;
+  color:#cbd5e1;
+}
+</style>
+</head>
+
+<body>
+
+<div class="box" id="loginBox">
+  <h2>🌾 Smart Farm Login</h2>
+
+  <select id="role">
+    <option value="admin">Admin</option>
+    <option value="user">User</option>
+  </select>
+
+  <input id="user" placeholder="Username">
+  <input id="pass" type="password" placeholder="Password">
+
+  <button onclick="login()">LOGIN</button>
+
+  <div class="link" onclick="showRegister()">Create User Account</div>
+</div>
+
+<!-- REGISTER -->
+<div class="box" id="registerBox" style="display:none;">
+  <h2>👨‍🌾 Register User</h2>
+
+  <input id="fullname" placeholder="Full Name">
+  <input id="newUser" placeholder="Username">
+  <input id="newPass" type="password" placeholder="Password">
+  <input id="hectares" placeholder="Hectares">
+
+  <button onclick="register()">REGISTER</button>
+
+  <div class="link" onclick="showLogin()">Back to Login</div>
+</div>
+
+<script>
+
+function showRegister(){
+  registerBox.style.display="block";
+  loginBox.style.display="none";
+}
+
+function showLogin(){
+  registerBox.style.display="none";
+  loginBox.style.display="block";
+}
+
+/* =========================
+   FIXED LOGIN (ROLE CHECK)
+========================= */
+async function login(){
+
+  const selectedRole = role.value;
+
+  const res = await fetch("/api/login",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      username:user.value,
+      password:pass.value
+    })
+  });
+
+  const data = await res.json();
+
+  if(data.success){
+
+    const dbRole = data.user.role; // galing sa database
+
+    localStorage.setItem("username", data.user.username);
+    localStorage.setItem("role", dbRole);
+
+    // ✅ STRICT ROLE CHECK
+    if(selectedRole !== dbRole){
+      alert("❌ Access denied: wrong role selected!");
+      return;
+    }
+
+    if(dbRole === "admin"){
+      window.location.href="/dashboard";
+    }else if(dbRole === "user"){
+      window.location.href="/user-dashboard";
+    }
+
+  }else{
+    alert("Invalid login");
+  }
+}
+
+/* REGISTER */
+async function register(){
+
+  if(!fullname.value || !newUser.value || !newPass.value || !hectares.value){
+    alert("Complete all fields");
+    return;
+  }
+
+  const res = await fetch("/api/register",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      fullname: fullname.value,
+      username: newUser.value,
+      password: newPass.value,
+      hectares: hectares.value
+    })
+  });
+
+  const data = await res.json();
+
+  if(data.success){
+    alert("Registered successfully!");
+    showLogin();
+  }else{
+    alert("Username already exists");
+  }
+}
+
+</script>
+
+</body>
+</html>

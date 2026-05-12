@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Smart Farm Dashboard</title>
+
+<style>
+*{
+  margin:0;
+  padding:0;
+  font-family:Arial;
+  box-sizing:border-box;
+}
+
+body{
+  min-height:100vh;
+  color:white;
+  background:url("https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1600&q=80");
+  background-size:cover;
+  background-position:center;
+  background-attachment:fixed;
+}
+
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.55);
+  z-index:-1;
+}
+
+h1{
+  text-align:center;
+  margin-top:20px;
+  color:#22c55e;
+}
+
+#clock{
+  text-align:center;
+  font-size:20px;
+  margin-top:5px;
+}
+
+#username{
+  display:block;
+  text-align:center;
+  margin-top:5px;
+}
+
+/* INPUT */
+.input-group{
+  margin-top:20px;
+  display:flex;
+  justify-content:center;
+  gap:10px;
+  flex-wrap:wrap;
+}
+
+input, select{
+  width:170px;
+  padding:10px;
+  border-radius:8px;
+  border:none;
+  text-align:center;
+}
+
+/* CENTER BUTTON */
+.button-center{
+  display:flex;
+  justify-content:center;
+  margin-top:10px;
+}
+
+button{
+  padding:10px;
+  width:180px;
+  border:none;
+  border-radius:10px;
+  background:#22c55e;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+button:hover{
+  background:#16a34a;
+}
+
+/* TABLE GENERAL */
+.table-container{
+  width:95%;
+  max-width:1200px;
+  margin:20px auto;
+}
+
+/* COST TABLE */
+.table-scroll{
+  max-height:260px;
+  overflow-y:auto;
+}
+
+table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:13px;
+}
+
+th{
+  background:#22c55e;
+  padding:10px;
+  position:sticky;
+  top:0;
+}
+
+td{
+  padding:8px;
+  border:1px solid rgba(255,255,255,0.15);
+  background:rgba(255,255,255,0.08);
+}
+
+tr:hover{
+  background:rgba(255,255,255,0.18);
+}
+
+/* DELETE */
+.delete-btn{
+  background:red;
+  color:white;
+  border:none;
+  padding:5px 8px;
+  border-radius:6px;
+  cursor:pointer;
+  font-size:11px;
+}
+
+/* SCHEDULE FIXED UI */
+.schedule-container{
+  width:95%;
+  max-width:1200px;
+  margin:20px auto;
+}
+
+.schedule-title{
+  text-align:center;
+  color:#22c55e;
+  margin-top:30px;
+  margin-bottom:10px;
+}
+
+.schedule-scroll{
+  max-height:300px;
+  overflow-y:auto;
+  border-radius:10px;
+}
+
+.schedule-table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:13px;
+}
+
+.schedule-table th{
+  background:#16a34a;
+  padding:10px;
+  position:sticky;
+  top:0;
+}
+
+.schedule-table td{
+  padding:10px;
+  border:1px solid rgba(255,255,255,0.15);
+  background:rgba(255,255,255,0.08);
+  text-align:center;
+}
+
+.schedule-table tr:hover{
+  background:rgba(255,255,255,0.18);
+}
+
+/* BUTTON GROUP */
+.button-group{
+  display:flex;
+  justify-content:center;
+  margin-top:15px;
+}
+
+.button-group button{
+  width:220px;
+  padding:12px;
+  font-size:14px;
+  border-radius:10px;
+  transition:0.2s ease;
+}
+
+.button-group button:hover{
+  transform:scale(1.05);
+}
+
+
+.button-group button{
+  width:200px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🌾 Smart Farm Dashboard</h1>
+<h2 id="clock">--:--:--</h2>
+<div id="username">User</div>
+
+<!-- INPUT -->
+<div class="input-group">
+  <input id="hectares" placeholder="Hectares">
+
+  <select id="fertilizer">
+    <option>UREA</option>
+    <option>NPK</option>
+    <option>Organic Compost</option>
+  </select>
+
+  <select id="herbicide">
+    <option>Glyphosate</option>
+    <option>Paraquat</option>
+  </select>
+
+  <select id="insecticide">
+    <option>Fipronil</option>
+    <option>Cypermethrin</option>
+  </select>
+</div>
+
+<div class="button-center">
+  <button onclick="computeFarm()">Compute Cost</button>
+</div>
+
+<!-- COST TABLE -->
+<div class="table-container">
+  <table>
+    <thead>
+      <tr>
+        <th>Hectares</th>
+        <th>Fert</th>
+        <th>Herb</th>
+        <th>Insect</th>
+        <th>Total Cost</th>
+        <th>Est Income</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="resultTable"></tbody>
+  </table>
+</div>
+
+<!-- SCHEDULE -->
+<div class="schedule-container">
+
+  <h2 class="schedule-title">📅 Smart Schedule</h2>
+
+  <div class="input-group">
+    <input type="date" id="plantDate">
+    <input type="number" id="schedHectares" placeholder="Hectares">
+  </div>
+
+  <div class="button-group">
+    <button onclick="addSchedule()">Add Schedule</button>
+  </div>
+
+  <div class="schedule-scroll">
+    <table class="schedule-table">
+      <thead>
+        <tr>
+          <th>Plant</th>
+          <th>Fert (7d)</th>
+          <th>Herb (14d)</th>
+          <th>Insect (21d)</th>
+          <th>Harvest</th>
+          <th>Income</th>
+          <th>Profit</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="scheduleTable"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+
+username.innerText = localStorage.getItem("username") || "User";
+
+let farmData = [];
+
+/* CLOCK */
+setInterval(()=>{
+  clock.innerText = new Date().toLocaleTimeString();
+},1000);
+
+/* COMPUTE */
+function computeFarm(){
+
+  const h = parseFloat(hectares.value || 0);
+  if(h <= 0) return alert("Enter hectares");
+
+  const fert = h * 3000;
+  const herb = h * 1500;
+  const insect = h * 2000;
+  const total = fert + herb + insect;
+
+  farmData.push({h, fert, herb, insect, total});
+  render();
+}
+
+/* RENDER COST */
+function render(){
+
+  resultTable.innerHTML = "";
+
+  farmData.forEach((d,i)=>{
+
+    const base = d.h * 50000;
+    const min = base * 0.7;
+    const max = base * 1.3;
+
+    resultTable.innerHTML += `
+      <tr>
+        <td>${d.h}</td>
+        <td>₱${d.fert}</td>
+        <td>₱${d.herb}</td>
+        <td>₱${d.insect}</td>
+        <td><b>₱${d.total}</b></td>
+        <td>₱${Math.round(min)} - ₱${Math.round(max)}</td>
+        <td><button class="delete-btn" onclick="deleteRow(${i})">X</button></td>
+      </tr>
+    `;
+  });
+}
+
+/* SCHEDULE */
+function addSchedule(){
+
+  const plant = plantDate.value;
+  const h = parseFloat(schedHectares.value || 0);
+
+  if(!plant) return alert("Select date");
+  if(h <= 0) return alert("Enter hectares");
+
+  const base = new Date(plant);
+
+  const fert = new Date(base); fert.setDate(fert.getDate()+7);
+  const herb = new Date(base); herb.setDate(herb.getDate()+14);
+  const insect = new Date(base); insect.setDate(insect.getDate()+21);
+  const harvest = new Date(base); harvest.setDate(harvest.getDate()+120);
+
+  const f = d => d.toISOString().split("T")[0];
+
+  const income = h * 50000;
+  const cost = h * 20000;
+  const profit = income - cost;
+
+  scheduleTable.innerHTML += `
+    <tr>
+      <td>${plant}</td>
+      <td>${f(fert)}</td>
+      <td>${f(herb)}</td>
+      <td>${f(insect)}</td>
+      <td>${f(harvest)}</td>
+      <td>₱${income}</td>
+      <td><b>₱${profit}</b></td>
+      <td><button class="delete-btn" onclick="this.parentElement.parentElement.remove()">X</button></td>
+    </tr>
+  `;
+}
+
+/* DELETE */
+function deleteRow(i){
+  farmData.splice(i,1);
+  render();
+}
+
+</script>
+
+</body>
+</html>
